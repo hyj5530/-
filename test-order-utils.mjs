@@ -77,3 +77,22 @@ t('장바구니 복원 시 잘못된 데이터 제거', () => {
   assert.equal(sanitizeCart([{ id: '1', name: 'a', price: 1, quantity: 2 }, { name: 'bad' }, null]).length, 1);
 });
 console.log(`\n최종 ${n}개 통과`);
+
+import { setStoreName, getStoreName, storeLabel, completedGroups } from './order-utils.js';
+const mem = () => { const d = {}; return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = v; } }; };
+t('가게 이름 → 같은 이름은 같은 ID, 다른 이름은 다른 ID', () => {
+  const s = mem();
+  const a = setStoreName(' 와와 분식 ', s);
+  assert.equal(getStoreName(s), '와와 분식');
+  assert.equal(setStoreName('와와 분식', mem()), a);
+  assert.notEqual(setStoreName('치킨집', mem()), a);
+});
+t('손님 화면 가게 라벨/완료 가게 목록', () => {
+  const o = mkOrder();
+  o.items[0].storeName = '와와 분식';
+  assert.equal(storeLabel(o.items.slice(0, 1), 0), '와와 분식');
+  assert.equal(storeLabel(o.items.slice(1), 1), '가게 2');
+  o.storeStatus.storeA = DONE;
+  assert.deepEqual(completedGroups(o).map((g) => g.key), ['storeA']);
+});
+console.log(`\n최종2 ${n}개 통과`);

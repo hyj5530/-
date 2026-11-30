@@ -1,6 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { visibleGroups, pruneOrders } from "./order-utils.js";
+import { visibleGroups, pruneOrders, completedGroups, storeLabel, groupItemsByStore } from "./order-utils.js";
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 const firebaseConfig = {
     apiKey: "AIzaSyA6Cp4wtBdLj5qccadneCWfCSe2qfg1FDU",
@@ -109,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return `
                     <div class="store-group">
                         <div class="store-group-top">
-                            <span class="store-group-title">🏪 가게 ${groupIdx + 1}</span>
+                            <span class="store-group-title">🏪 ${escapeHtml(storeLabel(group.items, groupIdx))}</span>
                             <span class="${badgeClass}">${badgeText}</span>
                         </div>
                         <div class="progress-steps">
@@ -128,12 +132,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             }).join('');
 
+            // 이미 배달이 끝난 가게는 한 줄로만 안내
+            const doneList = completedGroups(order);
+            const doneHtml = doneList.length > 0
+                ? `<div class="store-done-note">✅ 배달 완료된 가게: ${doneList.map((g, i) => escapeHtml(storeLabel(g.items, i))).join(', ')}</div>`
+                : '';
+            const storeCount = Object.keys(groupItemsByStore(order.items)).length;
+
             const card = document.createElement('div');
             card.className = 'status-card';
             card.innerHTML = `
                 <div class="status-card-top">
-                    <span class="order-time-text">🕒 주문 시간: ${order.createdAt || '방금 전'}</span>
+                    <span class="order-time-text">🕒 주문 시간: ${order.createdAt || '방금 전'} · 🏪 ${storeCount}개 가게</span>
                 </div>
+                ${doneHtml}
                 ${groupsHtml}
             `;
 

@@ -85,3 +85,37 @@ export function sanitizeCart(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.filter((i) => i && i.id && i.name && Number(i.price) >= 0 && Number(i.quantity) > 0);
 }
+
+// ---- 가게 이름 (가게 식별 + 손님 화면 표시용) ----
+function hashName(s) {
+    let h = 5381;
+    for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+    return h.toString(36);
+}
+
+export function getStoreName(storage = localStorage) {
+    return storage.getItem('myWawaStoreName') || '';
+}
+
+// 가게 이름을 저장하고, 이름으로부터 가게 ID를 만든다 (같은 이름 = 같은 가게)
+export function setStoreName(name, storage = localStorage) {
+    const clean = String(name).trim();
+    const id = 'store_n_' + hashName(clean.toLowerCase());
+    storage.setItem('myWawaStoreName', clean);
+    storage.setItem('myWawaOwnerId', id);
+    return id;
+}
+
+// 손님 화면에 표시할 가게 이름 (없으면 "가게 N")
+export function storeLabel(items, index) {
+    const named = (items || []).find((i) => i && i.storeName);
+    return named ? named.storeName : `가게 ${index + 1}`;
+}
+
+// 이미 배달완료된 가게들
+export function completedGroups(order) {
+    const groups = groupItemsByStore(order && order.items);
+    return Object.keys(groups)
+        .filter((key) => getStoreStatus(order, key) === DONE)
+        .map((key) => ({ key, items: groups[key] }));
+}

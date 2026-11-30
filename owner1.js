@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getDatabase, ref, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { getOrCreateOwnerId, getRatingSummary } from "./order-utils.js";
+import { getOrCreateOwnerId, getRatingSummary, getStoreName, setStoreName } from "./order-utils.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyA6Cp4wtBdLj5qccadneCWfCSe2qfg1FDU",
@@ -38,7 +38,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const backBtn = document.getElementById('backBtn');
     const orderManageBtn = document.getElementById('orderManageBtn');
 
-    const ownerId = getOrCreateOwnerId();
+    const storeNameInput = document.getElementById('storeName');
+    const storeNameBtn = document.getElementById('storeNameBtn');
+    const storeNameMsg = document.getElementById('storeNameMsg');
+
+    let ownerId = getOrCreateOwnerId();
+    storeNameInput.value = getStoreName();
+    if (getStoreName()) storeNameMsg.textContent = `현재 가게: ${getStoreName()}`;
     let myMenuKeys = JSON.parse(localStorage.getItem('myWawaMenuKeys')) || [];
     let allMenusData = {};
     let editingKey = null; // 현재 수정 중인 메뉴 key
@@ -57,12 +63,45 @@ document.addEventListener('DOMContentLoaded', () => {
         menuList.innerHTML = '<li class="empty-item" style="color: #ff6b6b;">메뉴를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</li>';
     }
 
+    // 가게 이름 저장: 이름으로 가게를 구분 (손님 화면에 이 이름이 표시됨)
+    storeNameBtn.addEventListener('click', () => {
+        const name = storeNameInput.value.trim();
+        if (!name) {
+            alert('가게 이름을 입력해주세요!');
+            storeNameInput.focus();
+            return;
+        }
+
+        const hadName = !!getStoreName();
+        const oldOwnerId = ownerId;
+        ownerId = setStoreName(name);
+
+        // 처음 이름을 정하는 경우: 기존에 등록한 내 메뉴를 새 가게로 옮김
+        if (!hadName && db) {
+            myMenuKeys.forEach((key) => {
+                const m = allMenusData[key];
+                if (m && (!m.ownerId || m.ownerId === oldOwnerId)) {
+                    update(ref(db, `menus/${key}`), { ownerId, storeName: name });
+                }
+            });
+        }
+
+        editingKey = null;
+        storeNameMsg.textContent = `✅ 저장됨! 현재 가게: ${name}`;
+        renderMyMenus(allMenusData);
+    });
+
     // 메뉴 등록 버튼 클릭 이벤트
     submitBtn.addEventListener('click', () => {
         const category = categorySelect.value;
         const name = menuNameInput.value.trim();
         const priceRaw = menuPriceInput.value;
 
+        if (!getStoreName()) {
+            alert('먼저 가게 이름을 저장해주세요!');
+            storeNameInput.focus();
+            return;
+        }
         if (!category || category === "카테고리를 선택해주세요") {
             alert('음식 카테고리를 선택해주세요!');
             categorySelect.focus();
@@ -82,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const price = Number(priceRaw).toLocaleString();
 
         // 파이어베이스에 메뉴 등록 (soldOut: 품절 여부)
-        const newMenuRef = push(menuRef, { category, name, price, ownerId, soldOut: false });
+        const newMenuRef = push(menuRef, { category, name, price, ownerId, storeName: getStoreName(), soldOut: false });
 
         // 내 기기 저장소에 키 저장
         myMenuKeys.push(newMenuRef.key);
@@ -101,7 +140,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderMyMenus(data) {
         menuList.innerHTML = '';
 
-        const validKeys = myMenuKeys.filter(key => data && data[key]);
+        // 현재 가게의 메뉴만 표시 (ownerId가 없는 예전 메뉴는 내 기기에서 등록한 것만)
+        const validKeys = Object.keys(data || {}).filter((key) => {
+            const m = data[key];
+            return m && (m.ownerId ? m.ownerId === ownerId : myMenuKeys.includes(key));
+        });
 
         if (validKeys.length === 0) {
             menuList.innerHTML = '<li class="empty-item">등록된 메뉴가 없습니다</li>';

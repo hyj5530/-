@@ -314,3 +314,13 @@ body {
 .edit-fields { display: flex; flex-direction: column; gap: 6px; }
 .edit-fields select, .edit-fields input { padding: 8px 10px; border: 2px solid #e1f0eb; border-radius: 8px; font-size: 0.9rem; outline: none; }
 .edit-fields select:focus, .edit-fields input:focus { border-color: #26a69a; }
+
+/* 가게 이름 설정 */
+.store-name-box { background: #f0f7f4; border-radius: 12px; padding: 14px 16px; }
+.store-name-box label { display: block; font-size: 0.95rem; font-weight: bold; color: #26a69a; margin-bottom: 8px; }
+.store-name-row { display: flex; gap: 8px; }
+.store-name-row input { flex: 1; padding: 10px 12px; border: 2px solid #e1f0eb; border-radius: 10px; font-size: 0.95rem; outline: none; }
+.store-name-row input:focus { border-color: #26a69a; }
+.store-name-btn { background: #845ec2; color: #fff; border: none; padding: 0 16px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+.store-name-btn:hover { background: #6b4c9a; }
+.store-name-msg { display: block; margin-top: 6px; font-size: 0.8rem; color: #00897b; min-height: 1em; }

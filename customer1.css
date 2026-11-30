@@ -105,3 +105,7 @@ body { background-color: #f4f7f6; color: #333; padding: 20px; }
 .star { font-size: 20px; color: #d0d0d0; cursor: pointer; transition: 0.15s; user-select: none; }
 .star.on { color: #ffb300; }
 .star:hover { transform: scale(1.2); }
+
+/* 가게 이름 표시 */
+.card-store { font-size: 12px; color: #00897b; font-weight: bold; }
+.cart-store { color: #00897b; font-weight: normal; }

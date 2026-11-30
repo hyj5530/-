@@ -274,3 +274,8 @@ body {
     font-weight: bold;
     color: #444;
 }
+
+/* 가게별 상태 박스 구분 강조 */
+.store-group { background: #fcfdfd; border: 2px solid #e1f0eb; border-radius: 14px; padding: 16px; }
+.store-group + .store-group { margin-top: 14px; padding-top: 16px; border-top: 2px solid #e1f0eb; }
+.store-done-note { background: #e8f5e9; color: #2e7d32; font-size: 13px; font-weight: bold; padding: 8px 12px; border-radius: 10px; margin-bottom: 14px; }

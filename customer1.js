@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter((item) => findMenu(item.id))
             .map((item) => {
                 const m = findMenu(item.id);
-                return { ...item, name: m.name, price: parsePrice(m.price), ownerId: m.ownerId || 'legacy' };
+                return { ...item, name: m.name, price: parsePrice(m.price), ownerId: m.ownerId || 'legacy', storeName: m.storeName || '' };
             });
     }
 
@@ -155,6 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = 'menu-card' + (sold ? ' soldout' : '');
             card.innerHTML = `
                 <div class="card-name">${escapeHtml(menu.name)} ${sold ? '<span class="soldout-badge">품절</span>' : ''}</div>
+                ${menu.storeName ? `<div class="card-store">🏪 ${escapeHtml(menu.storeName)}</div>` : ''}
                 <div class="card-price">${menu.price}원</div>
                 <div class="card-rating">${ratingText}</div>
                 ${myStarsHtml}
@@ -197,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 name: menu.name,
                 price: parsePrice(menu.price),
                 ownerId: menu.ownerId || 'legacy',
+                storeName: menu.storeName || '',
                 quantity: 1
             });
         }
@@ -250,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
             li.className = 'cart-item' + (sold ? ' soldout' : '');
             li.innerHTML = `
                 <div class="cart-item-info">
-                    <span class="cart-item-name">${escapeHtml(item.name)} ${sold ? '<span class="soldout-badge">품절</span>' : ''}</span>
+                    <span class="cart-item-name">${escapeHtml(item.name)}${item.storeName ? ` <small class="cart-store">· ${escapeHtml(item.storeName)}</small>` : ''} ${sold ? '<span class="soldout-badge">품절</span>' : ''}</span>
                     <span class="cart-item-price">${itemTotal.toLocaleString()}원 (${item.quantity}개)</span>
                 </div>
                 <div class="cart-item-controls">
