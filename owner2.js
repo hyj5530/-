@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getDatabase, ref, onValue, update, remove, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { getOrCreateOwnerId, storeKeyOf, getStoreStatus, isOrderFullyDone, LEGACY_STORE, DONE } from "./order-utils.js";
+import { getDatabase, ref, onValue, update, remove, get, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { getOrCreateOwnerId, storeKeyOf, getStoreStatus, isOrderFullyDone, LEGACY_STORE, DONE, CANCELLED } from "./order-utils.js";
 
 // Firebase 설정
 const firebaseConfig = {
@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             })
             // 내 메뉴가 있고, 내 가게 기준으로 아직 배달완료되지 않은 주문만 표시
-            .filter((entry) => entry.myItems.length > 0 && entry.status !== DONE);
+            .filter((entry) => entry.myItems.length > 0 && entry.status !== DONE && entry.status !== CANCELLED);
 
         if (myFilteredOrders.length === 0) {
             orderList.innerHTML = '<div class="empty-order">현재 들어온 주문이 없습니다. 🐾</div>';
@@ -193,8 +193,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 내 가게의 상태만 변경 (다른 가게 상태는 건드리지 않음)
+    // 손님이 그 사이 취소했다면 덮어쓰지 않도록 트랜잭션으로 처리
     function setMyStatus(orderId, storeKey, status) {
-        return update(ref(db, `orders/${orderId}/storeStatus`), { [storeKey]: status });
+        return runTransaction(ref(db, `orders/${orderId}/storeStatus/${storeKey}`), (current) => {
+            if (current === CANCELLED) return; // 취소된 주문은 변경하지 않음
+            return status;
+        });
     }
 
     // 버튼 클릭 이벤트

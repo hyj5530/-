@@ -2,6 +2,7 @@
 export const LEGACY_STORE = 'legacy';
 export const DONE = '배달완료';
 export const WAITING = '접수대기';
+export const CANCELLED = '주문취소';
 
 // 가게 식별자 (예전 데이터는 ownerId가 없으므로 'legacy'로 묶음)
 export function storeKeyOf(item) {
@@ -34,10 +35,13 @@ export function getStoreStatus(order, key) {
     return (order && order.storeStatus && order.storeStatus[key]) || (order && order.status) || WAITING;
 }
 
-// 주문에 포함된 모든 가게가 배달완료인지
+// 주문에 포함된 모든 가게가 끝났는지 (배달완료 또는 주문취소)
 export function isOrderFullyDone(order) {
     const keys = Object.keys(groupItemsByStore(order && order.items));
-    return keys.length > 0 && keys.every((k) => getStoreStatus(order, k) === DONE);
+    return keys.length > 0 && keys.every((k) => {
+        const st = getStoreStatus(order, k);
+        return st === DONE || st === CANCELLED;
+    });
 }
 
 // 손님 화면에 보여줄 가게 그룹 (배달완료된 가게는 제외)
@@ -45,7 +49,7 @@ export function visibleGroups(order) {
     const groups = groupItemsByStore(order && order.items);
     return Object.keys(groups)
         .map((key) => ({ key, items: groups[key], status: getStoreStatus(order, key) }))
-        .filter((g) => g.status !== DONE);
+        .filter((g) => g.status !== DONE && g.status !== CANCELLED);
 }
 
 // 내 주문 목록에서 DB에 없거나(삭제됨) 전부 완료된 주문 제거
@@ -118,4 +122,17 @@ export function completedGroups(order) {
     return Object.keys(groups)
         .filter((key) => getStoreStatus(order, key) === DONE)
         .map((key) => ({ key, items: groups[key] }));
+}
+
+// 손님이 취소한 가게들
+export function cancelledGroups(order) {
+    const groups = groupItemsByStore(order && order.items);
+    return Object.keys(groups)
+        .filter((key) => getStoreStatus(order, key) === CANCELLED)
+        .map((key) => ({ key, items: groups[key] }));
+}
+
+// 취소는 '접수대기' 상태일 때만 가능
+export function canCancel(order, key) {
+    return getStoreStatus(order, key) === WAITING;
 }

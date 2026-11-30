@@ -279,3 +279,9 @@ body {
 .store-group { background: #fcfdfd; border: 2px solid #e1f0eb; border-radius: 14px; padding: 16px; }
 .store-group + .store-group { margin-top: 14px; padding-top: 16px; border-top: 2px solid #e1f0eb; }
 .store-done-note { background: #e8f5e9; color: #2e7d32; font-size: 13px; font-weight: bold; padding: 8px 12px; border-radius: 10px; margin-bottom: 14px; }
+
+/* 주문 취소 */
+.cancel-order-btn { width: 100%; margin-top: 12px; padding: 10px; background: #fff; color: #ff6b6b; border: 2px solid #ff6b6b; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.2s; }
+.cancel-order-btn:hover:not(:disabled) { background: #ff6b6b; color: #fff; }
+.cancel-order-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.store-cancel-note { background: #fff0f0; color: #d94848; font-size: 13px; font-weight: bold; padding: 8px 12px; border-radius: 10px; margin-bottom: 14px; }

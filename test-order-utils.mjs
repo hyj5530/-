@@ -96,3 +96,28 @@ t('손님 화면 가게 라벨/완료 가게 목록', () => {
   assert.deepEqual(completedGroups(o).map((g) => g.key), ['storeA']);
 });
 console.log(`\n최종2 ${n}개 통과`);
+
+import { CANCELLED, cancelledGroups, canCancel } from './order-utils.js';
+t('접수대기에서만 취소 가능', () => {
+  const o = mkOrder();
+  assert.equal(canCancel(o, 'storeA'), true);
+  o.storeStatus.storeA = '조리중';
+  assert.equal(canCancel(o, 'storeA'), false);
+  assert.equal(canCancel(o, 'storeB'), true);
+});
+t('A 취소 → A만 사라지고 B 유지, 주문은 남음', () => {
+  const o = mkOrder();
+  o.storeStatus.storeA = CANCELLED;
+  assert.deepEqual(visibleGroups(o).map((g) => g.key), ['storeB']);
+  assert.deepEqual(cancelledGroups(o).map((g) => g.key), ['storeA']);
+  assert.equal(isOrderFullyDone(o), false);
+});
+t('전부 취소 / 취소+배달완료 → 주문 정리 대상', () => {
+  const o = mkOrder();
+  o.storeStatus = { storeA: CANCELLED, storeB: CANCELLED };
+  assert.equal(isOrderFullyDone(o), true);
+  assert.equal(pruneOrders([{ id: 'o1' }], { o1: o }).length, 0);
+  o.storeStatus = { storeA: CANCELLED, storeB: DONE };
+  assert.equal(isOrderFullyDone(o), true);
+});
+console.log(`\n최종3 ${n}개 통과`);

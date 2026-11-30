@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { visibleGroups, pruneOrders, completedGroups, storeLabel, groupItemsByStore } from "./order-utils.js";
+import { getDatabase, ref, onValue, runTransaction, get, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { visibleGroups, pruneOrders, completedGroups, cancelledGroups, storeLabel, groupItemsByStore, getStoreStatus, isOrderFullyDone, canCancel, CANCELLED } from "./order-utils.js";
 
 function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,6 +128,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <span>${groupTotal.toLocaleString()}원</span>
                             </div>
                         </div>
+                        ${status === '접수대기'
+                            ? `<button class="cancel-order-btn" data-order="${order.id}" data-store="${group.key}">❌ 주문 취소</button>`
+                            : ''}
                     </div>
                 `;
             }).join('');
@@ -136,6 +139,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const doneList = completedGroups(order);
             const doneHtml = doneList.length > 0
                 ? `<div class="store-done-note">✅ 배달 완료된 가게: ${doneList.map((g, i) => escapeHtml(storeLabel(g.items, i))).join(', ')}</div>`
+                : '';
+            const cancelList = cancelledGroups(order);
+            const cancelHtml = cancelList.length > 0
+                ? `<div class="store-cancel-note">🚫 취소한 가게: ${cancelList.map((g, i) => escapeHtml(storeLabel(g.items, i))).join(', ')}</div>`
                 : '';
             const storeCount = Object.keys(groupItemsByStore(order.items)).length;
 
@@ -146,12 +153,52 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="order-time-text">🕒 주문 시간: ${order.createdAt || '방금 전'} · 🏪 ${storeCount}개 가게</span>
                 </div>
                 ${doneHtml}
+                ${cancelHtml}
                 ${groupsHtml}
             `;
 
             orderStatusList.appendChild(card);
         });
     }
+
+    // 주문 취소: '접수대기' 상태일 때만 가능 (가게별로 취소)
+    orderStatusList.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.cancel-order-btn');
+        if (!btn || !db) return;
+
+        const orderId = btn.dataset.order;
+        const storeKey = btn.dataset.store;
+        if (!confirm('이 가게의 주문을 취소할까요?')) return;
+
+        btn.disabled = true;
+        const orderRef = ref(db, `orders/${orderId}`);
+        let applied = false;
+
+        try {
+            await runTransaction(orderRef, (order) => {
+                applied = false;
+                if (order === null) return order; // 서버 값으로 재시도
+                if (!canCancel(order, storeKey)) return; // 이미 조리 시작 → 취소 불가
+                applied = true;
+                return { ...order, storeStatus: { ...(order.storeStatus || {}), [storeKey]: CANCELLED } };
+            });
+
+            if (!applied) {
+                alert('이미 조리가 시작되어 취소할 수 없어요 😢');
+                return;
+            }
+
+            // 모든 가게가 끝났다면 주문 자체를 정리
+            const snap = await get(orderRef);
+            if (snap.exists() && isOrderFullyDone(snap.val())) {
+                await remove(orderRef);
+            }
+        } catch (err) {
+            console.error('주문 취소 실패:', err);
+            alert('주문 취소 중 오류가 발생했습니다. 다시 시도해 주세요.');
+            btn.disabled = false;
+        }
+    });
 
     // 메뉴판(customer1.html)으로 이동
     menuBackBtn.addEventListener('click', () => {
